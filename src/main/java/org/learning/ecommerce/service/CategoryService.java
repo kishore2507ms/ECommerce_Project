@@ -2,15 +2,19 @@ package org.learning.ecommerce.service;
 
 
 
+import org.learning.ecommerce.dto.CategoryDTO;
+import org.learning.ecommerce.dto.CategoryResponse;
 import org.learning.ecommerce.entities.Category;
 
 import java.util.List;
 
 public interface CategoryService {
     List<Category> getAllCategories();
-    void createCategory(Category category);
 
-    String deleteCategory(Long categoryId);
+    CategoryResponse getAllCategories(Integer pageNumber, Integer pageSize, String sortBy, String sortOrder);
+    CategoryDTO createCategory(CategoryDTO categoryDTO);
 
-    Category updateCategory(Category category, Long categoryId);
+    CategoryDTO deleteCategory(Long categoryId);
+
+    CategoryDTO updateCategory(CategoryDTO categoryDTO, Long categoryId);
 }
