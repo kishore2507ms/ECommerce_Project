@@ -1,16 +1,12 @@
 package org.learning.ecommerce.entities;
 
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.*;
-import org.hibernate.annotations.CreationTimestamp;
-import org.jspecify.annotations.Nullable;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -19,6 +15,7 @@ import java.util.Set;
 @Entity
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 @Table(name = "users",
         uniqueConstraints = {
                 @UniqueConstraint(columnNames = "username"),
@@ -49,17 +46,6 @@ public class User {
     @Column(name = "password")
     private String password;
 
-    public User(Long userId, String firstName, String lastName, String email, String password, Set<Role> roles, List<Address> addresses, Set<Product> products) {
-        this.userId = userId;
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.email = email;
-        this.password = password;
-        this.roles = roles;
-        this.addresses = addresses;
-        this.products = products;
-    }
-
     @Setter
     @Getter
     @ManyToMany(cascade = {CascadeType.PERSIST, CascadeType.MERGE},
@@ -83,7 +69,5 @@ public class User {
             orphanRemoval = true)
     private Set<Product> products;
 
-    public User(@NotBlank @Size(min = 3, max = 20) String username, @NotBlank @Size(max = 50) @Email String email, @Nullable String encode) {
-        
-    }
+
 }

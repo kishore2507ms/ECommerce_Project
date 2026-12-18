@@ -1,7 +1,7 @@
 package org.learning.ecommerce.security.services;
 
 
-import com.ecommerce.project.security.services.UserDetailsImpl;
+
 import org.learning.ecommerce.entities.User;
 import org.learning.ecommerce.repo.UserRepo;
 import org.springframework.beans.factory.annotation.Autowired;
