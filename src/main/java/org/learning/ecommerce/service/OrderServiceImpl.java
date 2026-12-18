@@ -51,6 +51,20 @@ public class OrderServiceImpl implements OrderService {
 
         Address address = addressRepository.findById(addressId)
                 .orElseThrow(() -> new ResourceNotFoundException("Address", "addressId", addressId));
+        if (address.getUsers() == null || address.getUsers().stream().noneMatch(user -> user.getEmail().equals(emailId))) {
+            throw new APIException("The selected address does not belong to the authenticated user");
+        }
+
+        List<CartItem> cartItems = cart.getCartItems();
+        if (cartItems.isEmpty()) throw new APIException("Cart is empty");
+        for (CartItem item : cartItems) {
+            Product lockedProduct = productRepository.findByIdForUpdate(item.getProduct().getProductId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Product", "productId", item.getProduct().getProductId()));
+            if (item.getQuantity() <= 0 || lockedProduct.getQuantity() < item.getQuantity()) {
+                throw new APIException("Insufficient stock for product " + lockedProduct.getProductName());
+            }
+            item.setProduct(lockedProduct);
+        }
 
         Order order = new Order();
         order.setEmail(emailId);
@@ -65,11 +79,6 @@ public class OrderServiceImpl implements OrderService {
         order.setPayment(payment);
 
         Order savedOrder = orderRepository.save(order);
-
-        List<CartItem> cartItems = cart.getCartItems();
-        if (cartItems.isEmpty()) {
-            throw new APIException("Cart is empty");
-        }
 
         List<OrderItem> orderItems = new ArrayList<>();
         for (CartItem cartItem : cartItems) {

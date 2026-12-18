@@ -1,6 +1,6 @@
 package org.learning.ecommerce.security.jwt;
 
-import com.ecommerce.project.security.services.UserDetailsImpl;
+import org.learning.ecommerce.security.services.UserDetailsImpl;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -31,6 +31,9 @@ public class JwtUtils {
     @Value("${spring.ecom.app.jwtCookieName}")
     private String jwtCookie;
 
+    @Value("${spring.app.cookie.secure:false}")
+    private boolean secureCookie;
+
     public String getJwtFromCookies(HttpServletRequest request) {
         Cookie cookie = WebUtils.getCookie(request, jwtCookie);
         if (cookie != null) {
@@ -44,8 +47,10 @@ public class JwtUtils {
         String jwt = generateTokenFromUsername(userPrincipal.getUsername());
         ResponseCookie cookie = ResponseCookie.from(jwtCookie, jwt)
                 .path("/api")
-                .maxAge(24 * 60 * 60)
-                .httpOnly(false)
+                .maxAge(jwtExpirationMs / 1000L)
+                .httpOnly(true)
+                .secure(secureCookie)
+                .sameSite("Lax")
                 .build();
         return cookie;
     }
@@ -53,6 +58,9 @@ public class JwtUtils {
     public ResponseCookie getCleanJwtCookie() {
         ResponseCookie cookie = ResponseCookie.from(jwtCookie, null)
                 .path("/api")
+                .httpOnly(true)
+                .secure(secureCookie)
+                .sameSite("Lax")
                 .build();
         return cookie;
     }

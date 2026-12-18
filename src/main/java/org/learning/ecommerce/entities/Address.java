@@ -8,6 +8,8 @@ import jakarta.persistence.Id;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import java.util.List;
+import jakarta.persistence.ManyToMany;
 
 @Entity(name = "addresses")
 @Data
@@ -24,6 +26,9 @@ public class Address {
     private String state;
     private String country;
     private String zipCode;
+
+    @ManyToMany(mappedBy = "addresses")
+    private List<User> users;
 
 
 

@@ -64,18 +64,14 @@ public class AddressServiceImpl implements AddressService{
                 .orElseThrow(() -> new ResourceNotFoundException("Address", "addressId", addressId));
 
         addressFromDatabase.setCity(addressDTO.getCity());
-        addressFromDatabase.setPincode(addressDTO.getPincode());
+        addressFromDatabase.setZipCode(addressDTO.getZipCode());
         addressFromDatabase.setState(addressDTO.getState());
         addressFromDatabase.setCountry(addressDTO.getCountry());
         addressFromDatabase.setStreet(addressDTO.getStreet());
-        addressFromDatabase.setBuildingName(addressDTO.getBuildingName());
 
         Address updatedAddress = addressRepository.save(addressFromDatabase);
 
-        User user = addressFromDatabase.getUser();
-        user.getAddresses().removeIf(address -> address.getAddressId().equals(addressId));
-        user.getAddresses().add(updatedAddress);
-        userRepository.save(user);
+        addressFromDatabase.getUsers().forEach(user -> userRepository.save(user));
 
         return modelMapper.map(updatedAddress, AddressDTO.class);
     }
@@ -85,9 +81,8 @@ public class AddressServiceImpl implements AddressService{
         Address addressFromDatabase = addressRepository.findById(addressId)
                 .orElseThrow(() -> new ResourceNotFoundException("Address", "addressId", addressId));
 
-        User user = addressFromDatabase.getUser();
-        user.getAddresses().removeIf(address -> address.getAddressId().equals(addressId));
-        userRepository.save(user);
+        addressFromDatabase.getUsers().forEach(user -> user.getAddresses().remove(addressFromDatabase));
+        addressFromDatabase.getUsers().forEach(userRepository::save);
 
         addressRepository.delete(addressFromDatabase);
 

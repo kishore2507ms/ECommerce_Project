@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -31,8 +32,11 @@ public class User {
 
     @NotBlank
     @Size(max = 20)
-    @Column(name = "username")
-    private String userName;
+    private String firstName;
+
+    @NotBlank
+    @Size(max = 20)
+    private String lastName;
 
     @NotBlank
     @Size(max = 50)
@@ -45,10 +49,15 @@ public class User {
     @Column(name = "password")
     private String password;
 
-    public User(String userName, String email, String password) {
-        this.userName = userName;
+    public User(Long userId, String firstName, String lastName, String email, String password, Set<Role> roles, List<Address> addresses, Set<Product> products) {
+        this.userId = userId;
+        this.firstName = firstName;
+        this.lastName = lastName;
         this.email = email;
         this.password = password;
+        this.roles = roles;
+        this.addresses = addresses;
+        this.products = products;
     }
 
     @Setter
@@ -73,4 +82,8 @@ public class User {
             cascade = {CascadeType.PERSIST, CascadeType.MERGE},
             orphanRemoval = true)
     private Set<Product> products;
+
+    public User(@NotBlank @Size(min = 3, max = 20) String username, @NotBlank @Size(max = 50) @Email String email, @Nullable String encode) {
+        
+    }
 }

@@ -1,5 +1,8 @@
 package org.learning.ecommerce.dto;
 
+import lombok.Data;
+
+@Data
 public class AddressDTO {
 
     private String street;
