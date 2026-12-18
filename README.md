@@ -5,7 +5,7 @@ A Java and Spring Boot REST API for an online shopping platform. The project bri
 ## Highlights
 
 - **Authentication:** Sign up and sign in with a JWT delivered in an HTTP cookie; BCrypt password hashing; sign out by clearing the cookie.
-- **Roles:** User, seller, and admin roles are modeled and included in authenticated user details. The current route configuration requires authentication for most API routes but does **not** enforce role-based access on `/admin` paths.
+- **Roles:** User, seller, and admin roles are modeled and included in authenticated user details. Admin-only category management and seller/admin product management routes are protected with role checks.
 - **Product catalog:** Paginated product and category listings, category filtering, keyword search, product CRUD operations, and image upload.
 - **Shopping flow:** Cart operations, address management, and order placement with payment details.
 - **Backend foundations:** Spring MVC, Spring Data JPA/Hibernate, DTOs, Jakarta Validation, and centralized handling for application and validation errors.
@@ -41,9 +41,9 @@ Base URL: `http://localhost:8080`
 | Area | Routes | Operations |
 | --- | --- | --- |
 | Authentication | `/api/auth` | `POST /signup`, `POST /signin`, `POST /signout`, `GET /user`, `GET /username` |
-| Categories | `/api/public/categories`, `/api/admin/categories/{categoryId}` | List (with pagination/sorting), create, update, delete |
-| Products | `/api/public/products`, `/api/public/categories/{categoryId}/products`, `/api/public/products/keyword/{keyword}` | Browse, filter, search; admin-path routes support create, update, and delete |
-| Product images | `/api/products/{productId}/image` | Upload or update a product image (`image` multipart field) |
+| Categories | `/api/public/categories`, `/api/admin/categories/{categoryId}` | Public listing (with pagination/sorting); admin-only create, update, delete |
+| Products | `/api/public/products`, `/api/public/categories/{categoryId}/products`, `/api/public/products/keyword/{keyword}` | Public browse, filter, and search; seller/admin create, update, and delete |
+| Product images | `/api/products/{productId}/image` | Seller/admin upload or update a product image (`image` multipart field) |
 | Cart | `/api/carts`, `/api/carts/products/{productId}/quantity/{quantity}`, `/api/cart/products/{productId}/quantity/{operation}` | Add items, view carts, adjust quantity, remove items |
 | Addresses | `/api/addresses`, `/api/users/addresses` | Create, list, view, update, delete; list the signed-in user's addresses |
 | Orders | `/api/order/users/payments/{paymentMethod}` | Place an order using an address and payment information in the request |
@@ -53,11 +53,12 @@ Catalog list and search routes accept `pageNumber`, `pageSize`, `sortBy`, and `s
 
 ## Security behavior
 
-- `POST /api/auth/signup` and `POST /api/auth/signin` are public. Signin authenticates credentials and sets a JWT cookie; signout clears it.
+- `POST /api/auth/signup` and `POST /api/auth/signin` are public. Signup always assigns `ROLE_USER`; elevated roles must be assigned outside the public signup flow. Signin authenticates credentials and sets a JWT cookie; signout clears it.
 - The JWT filter reads the configured cookie and establishes the authenticated user for requests with a valid token.
-- All other routes require authentication by default, except explicitly permitted infrastructure routes such as the H2 console, Swagger paths, `/api/test/**`, and `/images/**`.
-- Route names containing `/public` and `/admin` are URL structure only. The current configuration does not permit `/api/public/**` anonymously and does not apply role checks to `/api/admin/**`. Consequently, those routes require a valid authenticated session, but any authenticated role can reach them unless authorization is added.
-- Roles are assigned during signup and seeded for local development. Signup accepts role names from the request, so role assignment should be restricted before exposing this application beyond local/demo use.
+- Public catalog GET routes are available without authentication. Admin category management requires `ROLE_ADMIN`; product create/update/delete and image upload require `ROLE_SELLER` or `ROLE_ADMIN`. Other API routes require authentication by default.
+- CSRF protection is enabled with Spring Security's cookie token repository. Clients using cookie authentication must obtain the CSRF token cookie and send its value in the `X-XSRF-TOKEN` request header for state-changing requests.
+- The JWT cookie is HttpOnly and uses `SameSite=Lax`. Set `spring.app.cookie.secure=true` when serving over HTTPS; it defaults to `false` for local HTTP development. The CSRF token cookie remains readable by client code so it can be returned in the header.
+- Product operations currently check the caller's role, but do not enforce that a seller owns the specific product being changed. Add ownership checks before using seller accounts in a real deployment.
 
 ## Run locally
 
@@ -82,6 +83,8 @@ The application uses an in-memory H2 database configured in `src/main/resources/
 
 Data is temporary and is cleared when the application stops. The application creates the user, seller, and admin demo accounts in its startup initializer; their credentials are currently defined in `WebSecurityConfig.java` and should only be used for local development.
 
+For HTTPS deployments, configure `spring.app.cookie.secure=true` (for example, through an environment-specific configuration or environment variable) so browsers only send the JWT cookie over TLS.
+
 Product image storage is configured through the `project.image` property, which should point to a writable local directory.
 
 ## Project structure
@@ -101,7 +104,9 @@ src/main/java/org/learning/ecommerce/
 
 ## Current scope and next steps
 
-The repository includes a context-load test. Broader unit and API integration coverage would help validate authentication, role assignment, catalog operations, cart updates, and order placement. The current H2 setup is intended for local development; a production deployment would need persistent database configuration, environment-managed secrets, and explicit authorization rules for seller/admin operations.
+Order placement verifies the selected address belongs to the authenticated user, rechecks available stock while holding pessimistic product locks, then deducts inventory. Cart quantity updates reject negative resulting quantities and quantities above current stock. Payment and gateway fields are recorded from the order request; this project does not verify payments with an external payment provider.
+
+The repository includes a context-load test. Broader unit and API integration coverage would help validate authentication, CSRF handling, role checks, catalog operations, cart updates, and order placement. The current H2 setup is intended for local development; a production deployment would need persistent database configuration, environment-managed secrets, seller ownership checks, and integration with a verified payment provider if payments are accepted.
 
 ## Author
 
